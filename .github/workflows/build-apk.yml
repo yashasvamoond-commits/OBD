@@ -1,0 +1,83 @@
+name: Build Android APK
+
+# Builds the "full fledged" OBD2 Scanner APK with buildozer.
+#
+# Local builds still work exactly as before (android/build.sh); this
+# workflow exists because a real APK needs the Android SDK/NDK from
+# dl.google.com, which most sandboxes cannot reach - CI has no such
+# restriction. Trigger it manually (Actions -> Build Android APK ->
+# Run workflow) or push changes under android/ or shared/.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "shared/**"
+      - "tools/sync_shared.py"
+      - ".github/workflows/build-apk.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - "shared/**"
+      - "tools/sync_shared.py"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  apk:
+    name: buildozer · arm64 + v7a debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip ccache \
+            autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev build-essential \
+            libgl1-mesa-dev libgles2-mesa-dev
+
+      - name: Cache buildozer / p4a state
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.p4a
+          key: buildozer-${{ runner.os }}-${{ hashFiles('android/buildozer.spec', 'android/requirements.txt') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: Install buildozer
+        run: pip install buildozer cython
+
+      - name: Stage shared code into android/
+        run: python3 tools/sync_shared.py
+
+      - name: Build debug APK
+        working-directory: android
+        run: buildozer -v android debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: obd2-scanner-polo-debug-apk
+          path: android/bin/*.apk
+          if-no-files-found: error
