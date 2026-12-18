@@ -1,0 +1,13 @@
+# buildozer artifacts
+.buildozer/
+bin/
+*.apk
+*.aab
+
+# staged copy of the shared package (created by tools/sync_shared.py)
+obd_shared/
+
+# local virtualenv / python debris
+.venv/
+__pycache__/
+*.pyc

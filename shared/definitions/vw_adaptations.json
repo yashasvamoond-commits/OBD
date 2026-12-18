@@ -1,0 +1,237 @@
+{
+  "version": "1.0",
+  "platform": "VAG PQ25 / PQ35 era (pre-SFD)",
+  "vehicle": "2016 VW Polo 1.5 TDI Highline",
+  "guidance": {
+    "ignition": "Ignition ON (engine can stay off) before any stage/deploy.",
+    "battery": "Keep the battery above ~12.4 V - VAG modules abort a coding session on voltage dips.",
+    "backup": "Every deploy reads the original record first and keeps it as a rollback backup.",
+    "sfd": "Cars built from ~2019 (MQB Evo) use SFD protection: writes are refused until an official online unlock. This app cannot bypass SFD.",
+    "scope": "This app edits adaptation / long-coding records over UDS (0x22/0x2E). It does NOT flash ECU firmware - power tunes are a different, riskier tool class.",
+    "did_sources": "Channel-to-DID mappings live in VCDS label files (.clb) / OBDeleven. If a feature shows 'DID not set', copy the DID from your label file or OBDeleven info screen and save it once - it is remembered."
+  },
+  "modules": [
+    {
+      "id": "0x01",
+      "name": "01 Engine",
+      "tier": "restricted",
+      "can": [{"req": "0x7E0", "resp": "0x7E8"}],
+      "note": "Read-only in this app. Engine writes = ECU flashing territory, out of scope."
+    },
+    {
+      "id": "0x03",
+      "name": "03 Brakes (ABS/ESP)",
+      "tier": "restricted",
+      "can": [{"req": "0x7E2", "resp": "0x7EA"}],
+      "note": "Safety-critical. Read-only diagnostics only."
+    },
+    {
+      "id": "0x09",
+      "name": "09 Central Electrics (BCM)",
+      "tier": "caution",
+      "can": [{"req": "0x726", "resp": "0x72E"}, {"req": "0x709", "resp": "0x711"}],
+      "note": "Body/lighting coding. Transient DTCs after coding are normal - clear them."
+    },
+    {
+      "id": "0x15",
+      "name": "15 Airbag",
+      "tier": "restricted",
+      "can": [{"req": "0x715", "resp": "0x71D"}],
+      "note": "Never written by this app."
+    },
+    {
+      "id": "0x17",
+      "name": "17 Instruments (cluster)",
+      "tier": "caution",
+      "can": [{"req": "0x720", "resp": "0x728"}, {"req": "0x717", "resp": "0x71F"}],
+      "note": "Gauge/cluster coding. Some VDO clusters lock adaptation writes."
+    },
+    {
+      "id": "0x19",
+      "name": "19 Gateway",
+      "tier": "restricted",
+      "can": [{"req": "0x721", "resp": "0x729"}, {"req": "0x719", "resp": "0x721"}],
+      "note": "Installation list lives here - wrong edits cause sporadic comms faults. Read-only."
+    },
+    {
+      "id": "0x42",
+      "name": "42 Door Control (driver)",
+      "tier": "caution",
+      "can": [{"req": "0x742", "resp": "0x74A"}],
+      "note": "Comfort features (windows/mirrors) on some trims."
+    },
+    {
+      "id": "0x46",
+      "name": "46 Comfort Control",
+      "tier": "caution",
+      "can": [{"req": "0x746", "resp": "0x74E"}],
+      "note": "Comfort features: easy entry, mirror fold, comfort blinker on some builds."
+    }
+  ],
+  "features": [
+    {
+      "key": "cluster_needle_sweep",
+      "title": "Needle sweep on startup (gauge staging)",
+      "module": "0x17",
+      "tier": "safe",
+      "effect": "Startup animation: needles sweep full-scale once. Visual only - no vehicle behaviour change.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": 1,
+          "bit": 0,
+          "layout_note": "Common on VW/Audi clusters (Long Coding Helper: Byte 1, Bit 0 = Gauge Test/Needle Sweep). Confirm against your cluster's label file before deploying."
+        },
+        {
+          "via": "channel",
+          "channel": "indicator_celebration",
+          "did": null,
+          "encoding": {"offset": 0, "values": {"off": 0, "on": 1}},
+          "layout_note": "VCDS: 10-Adaptation -> indicator_celebration -> Active (older clusters call it 'staging'). Enter the DID shown by your label file / OBDeleven."
+        }
+      ]
+    },
+    {
+      "key": "coming_home",
+      "title": "Coming Home (lights stay on after lock)",
+      "module": "0x09",
+      "tier": "safe",
+      "effect": "Headlights stay on briefly after locking. Lighting only.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": null,
+          "bit": null,
+          "layout_note": "Byte/Bit depend on your BCM label file (VCDS Long Coding Helper lists 'Coming Home'). Set them in the tune step."
+        }
+      ]
+    },
+    {
+      "key": "leaving_home",
+      "title": "Leaving Home (lights on unlock)",
+      "module": "0x09",
+      "tier": "safe",
+      "effect": "Headlights come on when unlocking. Lighting only.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": null,
+          "bit": null,
+          "layout_note": "Label-file dependent ('Leaving Home' in Long Coding Helper). Set Byte/Bit in the tune step."
+        }
+      ]
+    },
+    {
+      "key": "comfort_blinker",
+      "title": "Comfort turn signals (3 flashes)",
+      "module": "0x09",
+      "tier": "safe",
+      "effect": "One-touch indicator gives 3 flashes instead of 1.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": null,
+          "bit": null,
+          "layout_note": "'Comfort indicator' in the BCM Long Coding Helper. Set Byte/Bit in the tune step."
+        }
+      ]
+    },
+    {
+      "key": "cornering_lights",
+      "title": "Cornering light assist",
+      "module": "0x09",
+      "tier": "caution",
+      "effect": "Extra fog/corner lamp output at low speed. Electrical load changes - check for bulb/wiring faults afterwards.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": null,
+          "bit": null,
+          "layout_note": "Label-file dependent. Set Byte/Bit in the tune step."
+        }
+      ]
+    },
+    {
+      "key": "mirror_autofold",
+      "title": "Mirrors fold on lock",
+      "module": "0x46",
+      "tier": "caution",
+      "effect": "Power mirrors fold when the car locks. Needs motors equipped - otherwise the module logs a fault.",
+      "paths": [
+        {
+          "via": "long_coding",
+          "did": "0x0600",
+          "byte": null,
+          "bit": null,
+          "layout_note": "Label-file dependent. Set Byte/Bit in the tune step."
+        }
+      ]
+    },
+    {
+      "key": "read_coding_record",
+      "title": "Read long-coding record (inspection)",
+      "module": "0x17",
+      "tier": "safe",
+      "read_only": true,
+      "effect": "Reads the raw coding record so you can back it up before editing with any tool.",
+      "paths": [
+        {"via": "long_coding", "did": "0x0600", "byte": null, "bit": null,
+         "layout_note": "Raw byte dump - always available when the module answers."}
+      ]
+    },
+    {
+      "key": "read_vin",
+      "title": "Read VIN (standard DID)",
+      "module": "0x17",
+      "tier": "safe",
+      "read_only": true,
+      "effect": "Reads the standard VIN DID F190 - a harmless UDS sanity check.",
+      "paths": [
+        {"via": "raw", "did": "0xF190", "encoding": {"ascii": true},
+         "layout_note": "ISO 14229 standard DID, present on most modules."}
+      ]
+    },
+    {
+      "key": "engine_power_tune",
+      "title": "Engine power tune (stage 1+)",
+      "module": "0x01",
+      "tier": "restricted",
+      "effect": "OUT OF SCOPE: this app does not flash ECU firmware. Use a dedicated flashing tool with known-good files.",
+      "paths": []
+    },
+    {
+      "key": "odometer_adjust",
+      "title": "Odometer correction",
+      "module": "0x17",
+      "tier": "restricted",
+      "effect": "BLOCKED: tampering with odometer readings is illegal in most jurisdictions.",
+      "paths": []
+    },
+    {
+      "key": "airbag_settings",
+      "title": "Airbag coding",
+      "module": "0x15",
+      "tier": "restricted",
+      "effect": "BLOCKED: occupant safety systems are never written by this app.",
+      "paths": []
+    },
+    {
+      "key": "immobilizer",
+      "title": "Immobilizer / key matching",
+      "module": "0x19",
+      "tier": "restricted",
+      "effect": "BLOCKED: immobilizer changes require official tooling and are theft-relevant.",
+      "paths": []
+    }
+  ],
+  "did_scan_ranges": [
+    {"start": "0xF180", "end": "0xF19F", "label": "standard identification DIDs"},
+    {"start": "0x0600", "end": "0x0608", "label": "VAG long-coding records"},
+    {"start": "0xF400", "end": "0xF410", "label": "manufacturer DIDs (first block)"}
+  ]
+}

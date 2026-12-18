@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: honour iPhone notch/home-indicator safe areas -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>OBD2 Scanner · Polo 1.5 TDI</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===================================================== header -->
+  <header>
+    <div class="titles">
+      <h1>OBD2 SCANNER</h1>
+      <p class="sub" id="vehicle-sub">VW POLO · 1.5 TDI</p>
+    </div>
+    <div class="head-actions">
+      <button id="btn-demo" type="button">DEMO</button>
+      <button id="btn-connect" class="primary" type="button">CONNECT</button>
+    </div>
+  </header>
+
+  <div class="statusbar">
+    <span id="status-dot">●</span>
+    <span id="status-text">disconnected</span>
+    <span id="status-age"></span>
+  </div>
+
+  <!-- ======================================================= LIVE -->
+  <main class="screen" id="screen-live">
+    <div class="banner" id="live-banner">
+      <strong>No adapter yet.</strong> Plug an ELM327 into the OBD-II port
+      (under the steering wheel on a Polo), turn the ignition <strong>ON</strong>,
+      then tap <strong>CONNECT</strong> — or explore the UI with
+      <strong>DEMO</strong> data. iPhone users: read the guides in Settings.
+    </div>
+    <div class="cards" id="cards"><!-- cards injected by app.js --></div>
+  </main>
+
+  <!-- ===================================================== FAULTS -->
+  <main class="screen hidden" id="screen-faults">
+    <div class="mil-badge">
+      <span><span class="lamp" id="mil-lamp">●</span>
+        <span id="mil-text">NO DATA YET</span></span>
+      <button id="btn-refresh-dtc" type="button">REFRESH</button>
+    </div>
+
+    <div class="section-title" id="stored-title">Stored / confirmed (0)</div>
+    <div id="stored-list">
+      <div class="empty-line">not read yet</div>
+    </div>
+
+    <div class="section-title" id="pending-title">Pending / current cycle (0)</div>
+    <div id="pending-list">
+      <div class="empty-line">not read yet</div>
+    </div>
+
+    <p class="empty-line" style="margin-top:14px">
+      Codes re-read automatically about every 30&nbsp;s while connected.
+      Ignition ON, engine OFF gives the cleanest static read.
+    </p>
+  </main>
+
+  <!-- =================================================== SETTINGS -->
+  <main class="screen hidden" id="screen-settings">
+
+    <section class="panel">
+      <h2>Connection</h2>
+      <div class="transport-grid">
+        <button class="transport" id="tr-wifi" type="button" data-kind="wifi">
+          <div class="t-name">WiFi ELM327 + bridge</div>
+          <div class="t-desc">Recommended on iPhone — adapter on your network,
+            tiny local bridge relays TCP⇄WebSocket</div>
+        </button>
+        <button class="transport" id="tr-ble" type="button" data-kind="ble">
+          <div class="t-name">Bluetooth LE (Web Bluetooth)</div>
+          <div class="t-desc">Vgate/Veepeak/OBDLink BLE clones — needs Chrome,
+            Edge or the Bluefy/iOSWebBLE browser on iPhone</div>
+        </button>
+        <button class="transport" id="tr-demo" type="button" data-kind="demo">
+          <div class="t-name">Demo (simulated 1.5 TDI)</div>
+          <div class="t-desc">No car, no adapter — full UI with fake data</div>
+        </button>
+      </div>
+
+      <label class="field">
+        <span class="lbl">Bridge URL (WiFi mode) — leave empty for same origin</span>
+        <input id="bridge-url" type="text" inputmode="url"
+               placeholder="ws://192.168.4.1:8080/ws" autocapitalize="off"
+               autocorrect="off" spellcheck="false">
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>CSV log</h2>
+      <div class="csv-row">
+        <span class="rows" id="csv-rows">0 rows captured</span>
+        <button id="btn-csv" class="primary" type="button" disabled>
+          DOWNLOAD CSV
+        </button>
+      </div>
+      <p class="empty-line">Columns match the Android app exactly:
+        timestamp, all PIDs, boost, MIL, DTC count + code lists.</p>
+    </section>
+
+    <section class="panel">
+      <h2>iPhone / connection guides</h2>
+
+      <details class="guide" open>
+        <summary>WiFi ELM327 → your iPhone (recommended on iOS)</summary>
+        <p>Browsers cannot open raw TCP sockets, so the page talks to a tiny
+          <strong>bridge</strong> (included: <code>bridge/elm327_bridge.py</code>,
+          no dependencies) that relays WebSocket⇄TCP and serves this page.</p>
+        <ol>
+          <li>On your iPhone: <strong>Settings → Personal Hotspot → On</strong>
+            (note the password). Keep the iPhone on the same Wi‑Fi the bridge
+            will use, or put phone + bridge machine on your home Wi‑Fi.</li>
+          <li>Make the ELM327 join that network: open its own Wi‑Fi
+            (often <code>WiFi_OBDII</code> / <code>WirelessOBD</code>,
+            password <code>12345678</code>) and use the vendor app or its
+            config page (usually <code>http://192.168.0.10</code>) to set
+            <em>client mode</em> with your hotspot/SSID. Adapters without
+            client mode: skip to step 3.</li>
+          <li>On a computer or Raspberry Pi <strong>on the same network</strong>,
+            run: <code>python3 bridge/elm327_bridge.py</code>
+            (defaults: adapter <code>192.168.0.10:35000</code>). It prints
+            the URL to open.</li>
+          <li>On the iPhone, open the printed URL, e.g.
+            <code>http://192.168.1.23:8080/obd_web/</code> — must be plain
+            <code>http://</code> on the local network (an <code>https://</code>
+            host would block insecure WebSockets).</li>
+          <li>Tap <strong>CONNECT → WiFi ELM327 + bridge</strong>. Done.</li>
+        </ol>
+        <p>Adapter-only AP mode (no client mode): connect the iPhone to the
+          adapter's own Wi‑Fi <em>and</em> the bridge machine to the same
+          Wi‑Fi (if the adapter allows a second client), then open the bridge
+          URL from the iPhone as in step 4.</p>
+      </details>
+
+      <details class="guide">
+        <summary>Safari has no Web Bluetooth — BLE adapters on iPhone</summary>
+        <p>Apple's Safari (all versions) does not expose
+          <code>navigator.bluetooth</code>. For a <strong>BLE</strong> ELM327
+          (Vgate iCar Pro BLE, Veepeak BLE+, OBDLink CX…) on iPhone, use one of:</p>
+        <ul>
+          <li><strong>Bluefy</strong> or <strong>WebBLE</strong> browsers
+            (App Store) — open this page inside them and tap CONNECT →
+            Bluetooth LE; or</li>
+          <li>the <strong>iOSWebBLE</strong> Safari extension (adds
+            <code>navigator.bluetooth</code> to Safari), then enable it under
+            Settings → Apps → Safari → Extensions; or</li>
+          <li>a classic-BT ELM327 is invisible to every iPhone browser — use
+            the WiFi adapter path above instead.</li>
+        </ul>
+        <p>Chrome/Edge on <strong>Android</strong> and desktop Chrome/Edge
+          support Web Bluetooth natively — just tap CONNECT → Bluetooth LE.</p>
+      </details>
+
+      <details class="guide">
+        <summary>Pairing a classic Bluetooth ELM327 (Android app)</summary>
+        <p>The native Android app (this repo's <code>android/</code> build)
+          speaks classic SPP. Pair first in Android Settings → Bluetooth
+          (PIN <code>1234</code> or <code>0000</code>), then CONNECT — the app
+          auto-detects the adapter by name (OBD/ELM/Vgate/…).</p>
+      </details>
+
+      <details class="guide">
+        <summary>TDI-specific readings &amp; extending PIDs</summary>
+        <p>All PIDs come from one shared file,
+          <code>shared/definitions/pids.json</code> — the same file the Android
+          app uses. Each entry carries a <code>tdi_note</code> (e.g. rail
+          pressure <code>PID 0x23 ×10 kPa</code>, EGR commanded/error, why fuel
+          trims usually read N/A on a diesel). Add VAG/UDS Mode-22 PIDs there
+          plus a matching command in <code>android/obd_adapter.py</code>
+          (<code>CUSTOM_COMMANDS</code>).</p>
+      </details>
+    </section>
+  </main>
+
+  <!-- ====================================================== TUNE -->
+  <main class="screen hidden" id="screen-tune">
+    <div class="vw-intro">
+      Stage → tune → deploy VW coding &amp; adaptation records.
+      The original value is <strong>backed up before every write</strong>,
+      verified after it, and one tap rolls it back.
+      <em>This tab never flashes ECU firmware.</em>
+    </div>
+
+    <div class="vw-modulerow">
+      <select id="vw-module" aria-label="Control module"></select>
+      <button id="vw-identify" type="button">IDENTIFY</button>
+    </div>
+    <div class="vw-modstatus" id="vw-modstatus">
+      press IDENTIFY with ignition ON to find the module
+      (tries the catalog CAN ids)
+    </div>
+
+    <div class="vw-features" id="vw-features">
+      <div class="empty-line">loading feature catalog …</div>
+    </div>
+
+    <div class="vw-detail hidden" id="vw-detail"></div>
+
+    <div class="vw-status" id="vw-status"></div>
+    <div class="vw-audit" id="vw-audit"></div>
+  </main>
+
+  <!-- ====================================================== tabbar -->
+  <nav class="tabbar">
+    <button type="button" data-tab="live" class="active">LIVE</button>
+    <button type="button" data-tab="faults">FAULTS</button>
+    <button type="button" data-tab="tune">VW TUNE</button>
+    <button type="button" data-tab="settings">SETTINGS</button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/elm327.js"></script>
+  <script src="js/transports.js"></script>
+  <script src="js/uds.js"></script>
+  <script src="js/vw.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

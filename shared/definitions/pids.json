@@ -1,0 +1,230 @@
+{
+  "_attribution": "Canonical OBD-II PID definitions shared by the Android (Python) and iOS web (JavaScript) apps. Decoder functions are implemented in shared/python/obd_shared/definitions.py and obd_web/js/core.js - keep them in sync.",
+  "vehicle": {
+    "make": "Volkswagen",
+    "model": "Polo",
+    "year": 2016,
+    "engine": "1.5 TDI",
+    "trim": "Highline",
+    "notes": "EA188/EA288 1.5 TDI diesel (indirect/direct injection depending on market). CAN ISO-TP, 11-bit 500 kbit/s expected."
+  },
+  "poll_interval_ms": 2000,
+  "dtc_refresh_polls": 15,
+  "pids": [
+    {
+      "key": "rpm",
+      "mode": 1,
+      "pid": "0C",
+      "label": "Engine RPM",
+      "unit": "rpm",
+      "data_bytes": 2,
+      "decoder": { "fn": "linear", "scale": 0.25, "offset": 0, "src": "ab" },
+      "group": "engine",
+      "hero": true,
+      "tdi_note": "Idle on the 1.5 TDI should sit around 800-900 rpm when warm; useful for spotting EGR-related idle hunting."
+    },
+    {
+      "key": "speed_kph",
+      "mode": 1,
+      "pid": "0D",
+      "label": "Vehicle Speed",
+      "unit": "km/h",
+      "data_bytes": 1,
+      "decoder": { "fn": "linear", "scale": 1, "offset": 0, "src": "a" },
+      "group": "vehicle",
+      "tdi_note": "VSS comes from the ABS/ESC module over CAN; may read 0 until the car is driven briefly after ignition-on."
+    },
+    {
+      "key": "coolant_c",
+      "mode": 1,
+      "pid": "05",
+      "label": "Coolant Temp",
+      "unit": "°C",
+      "data_bytes": 1,
+      "decoder": { "fn": "linear", "scale": 1, "offset": -40, "src": "a" },
+      "group": "engine",
+      "tdi_note": "Normal operating range 85-105 °C on the 1.5 TDI (map-controlled thermostat). Sustained >110 °C = overheating, stop and check."
+    },
+    {
+      "key": "map_kpa",
+      "mode": 1,
+      "pid": "0B",
+      "label": "Manifold Pressure",
+      "unit": "kPa",
+      "data_bytes": 1,
+      "decoder": { "fn": "linear", "scale": 1, "offset": 0, "src": "a" },
+      "group": "engine",
+      "tdi_note": "MAP sensor = manifold absolute pressure (~101 kPa at rest). The derived boost_kpa card subtracts ambient to show gauge boost."
+    },
+    {
+      "key": "maf_gps",
+      "mode": 1,
+      "pid": "10",
+      "label": "MAF",
+      "unit": "g/s",
+      "data_bytes": 2,
+      "decoder": { "fn": "linear", "scale": 0.01, "offset": 0, "src": "ab" },
+      "group": "engine",
+      "tdi_note": "Hot-film MAF. Idle ~8-12 g/s, full load 100-160+ g/s. A stuck/dirty MAF causes limp-mode and P0100-P0104."
+    },
+    {
+      "key": "egr_pct",
+      "mode": 1,
+      "pid": "2C",
+      "label": "EGR Commanded",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent" },
+      "group": "emissions",
+      "tdi_note": "TDI: EGR is used heavily for NOx control. Commanded % vs. actual (EGR error) tells you if the valve is sticking - common Polo TDI fault with P0401/P0402."
+    },
+    {
+      "key": "egr_error_pct",
+      "mode": 1,
+      "pid": "2D",
+      "label": "EGR Error",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent_centered" },
+      "group": "emissions",
+      "tdi_note": "Deviation between commanded and measured EGR. Large steady error -> carboned-up EGR valve or faulty position sensor."
+    },
+    {
+      "key": "stft_pct",
+      "mode": 1,
+      "pid": "06",
+      "label": "Short Fuel Trim",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent_centered" },
+      "group": "fuel",
+      "tdi_note": "Diesel note: gasoline-style fuel trim is often unsupported or meaningless on the 1.5 TDI (injection is pressure/timing controlled). Expect NO DATA - the app marks it unsupported instead of failing."
+    },
+    {
+      "key": "ltft_pct",
+      "mode": 1,
+      "pid": "07",
+      "label": "Long Fuel Trim",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent_centered" },
+      "group": "fuel",
+      "tdi_note": "Same caveat as STFT on diesels. If your ECU does report it, large offsets point at boost/MAF/air leaks upstream of the turbo."
+    },
+    {
+      "key": "o2_b1s1_v",
+      "mode": 1,
+      "pid": "14",
+      "label": "O2 B1S1",
+      "unit": "V",
+      "data_bytes": 2,
+      "decoder": { "fn": "linear", "scale": 0.005, "offset": 0, "src": "a" },
+      "group": "emissions",
+      "tdi_note": "On the TDI this is the lambda sensor (wideband on later PD/CR engines). Narrow-band interpretation: oscillating 0.1-0.9 V = catalyst feedback active. Second byte (sensor trim) is ignored here."
+    },
+    {
+      "key": "o2_b1s2_v",
+      "mode": 1,
+      "pid": "15",
+      "label": "O2 B1S2",
+      "unit": "V",
+      "data_bytes": 2,
+      "decoder": { "fn": "linear", "scale": 0.005, "offset": 0, "src": "a" },
+      "group": "emissions",
+      "tdi_note": "Post-cat (or second lambda) sensor. Should be steady if the catalyst/DPF region is healthy; frequent swing suggests an upstream fault."
+    },
+    {
+      "key": "load_pct",
+      "mode": 1,
+      "pid": "04",
+      "label": "Engine Load",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent" },
+      "group": "engine",
+      "tdi_note": "Calculated load. ~25-35 % at idle, >80 % under full throttle - a quick sanity check that the ECU sees real air mass."
+    },
+    {
+      "key": "iat_c",
+      "mode": 1,
+      "pid": "0F",
+      "label": "Intake Air Temp",
+      "unit": "°C",
+      "data_bytes": 1,
+      "decoder": { "fn": "linear", "scale": 1, "offset": -40, "src": "a" },
+      "group": "engine",
+      "tdi_note": "Intercooler outlet temp. Should drop noticeably once boost builds; if it tracks coolant temp the intercooler/thermostat routing is suspect."
+    },
+    {
+      "key": "throttle_pct",
+      "mode": 1,
+      "pid": "11",
+      "label": "Throttle",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent" },
+      "group": "engine",
+      "tdi_note": "Accelerator pedal position (electronic pedal, diesel has no cable). 0 % at rest, ~100 % floored."
+    },
+    {
+      "key": "fuel_level_pct",
+      "mode": 1,
+      "pid": "2F",
+      "label": "Fuel Level",
+      "unit": "%",
+      "data_bytes": 1,
+      "decoder": { "fn": "percent" },
+      "group": "vehicle",
+      "tdi_note": "Tank sender via instrument cluster gateway; useful for correlating logged fuel rate on long drives."
+    },
+    {
+      "key": "timing_adv_deg",
+      "mode": 1,
+      "pid": "0E",
+      "label": "Timing Advance",
+      "unit": "°",
+      "data_bytes": 1,
+      "decoder": { "fn": "linear", "scale": 0.5, "offset": -64, "src": "a" },
+      "group": "engine",
+      "tdi_note": "Spark/ignition advance PID - on a diesel it usually reports injection timing deviation or a fixed value; treat as informational."
+    },
+    {
+      "key": "rail_pressure_kpa",
+      "mode": 1,
+      "pid": "23",
+      "label": "Fuel Rail Pressure",
+      "unit": "kPa",
+      "data_bytes": 2,
+      "decoder": { "fn": "linear", "scale": 10, "offset": 0, "src": "ab" },
+      "group": "fuel",
+      "tdi_note": "★ TDI-critical: common-rail pressure (x10 kPa per J1979 PID 0x23). ~300 000 kPa idle, up to ~1 800 000-2 000 000 kPa full load. Low rail pressure + P0087 = leaky injector, weak pump or rail sensor fault. Extendable: add PID 0x22 (x0.079 kPa, relative to vacuum) the same way."
+    }
+  ],
+  "derived": [
+    {
+      "key": "boost_kpa",
+      "source": "map_kpa",
+      "fn": "map_minus_ambient",
+      "ambient_kpa": 101.3,
+      "label": "Turbo Boost",
+      "unit": "kPa",
+      "tdi_note": "Gauge pressure = MAP - ambient. ~0 kPa at idle/wastegate, 80-120+ kPa under load on the 1.5 TDI. Uses a fixed sea-level ambient; for exact values an OBD app can't read barometric pressure on all cars - extend here if your ECU supports PID 0x33."
+    }
+  ],
+  "status": {
+    "key": "status_01",
+    "mode": 1,
+    "pid": "01",
+    "label": "Status (MIL / DTC count)",
+    "tdi_note": "Byte A bit 7 = MIL requested, bits 0-6 = number of confirmed DTCs. Used for the dashboard MIL lamp and the Faults tab counter."
+  },
+  "dtc_modes": {
+    "stored": { "mode": "03", "response_sid": "43", "label": "Stored (confirmed) DTCs" },
+    "pending": { "mode": "07", "response_sid": "47", "label": "Pending DTCs (current cycle)" }
+  },
+  "custom_pid_example": {
+    "_comment": "How to extend with VAG/UDS manufacturer PIDs (Mode 22). Example placeholder ONLY - verify the data identifier (DID) against a VCDS/OBD11 label file for your ECU before using it. Python: create an obd.OBDCommand('DPF_SOOT','DPF soot load', b'22XXYY', 4, obd.decoders.uas(0x00), ...) and query(force=True). JavaScript: add {key:'dpf_soot', mode:34, pid:'XXYY', ...} to pids and handle the 62XXYY response in core.js.",
+    "mode_hex": "22",
+    "did_example": "XXYY"
+  }
+}

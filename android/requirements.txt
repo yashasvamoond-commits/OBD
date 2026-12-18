@@ -1,0 +1,8 @@
+# Runtime dependencies for the Android app / desktop development.
+# buildozer.spec mirrors these in `requirements = ...`.
+
+kivy>=2.2,<3.0        # UI toolkit
+obd>=0.7.3            # python-OBD: ELM327 protocol + PID/DTC decoding (GPL-2.0)
+pyserial>=3.5         # serial transport used by python-OBD
+pint>=0.24            # unit quantities returned by python-OBD
+pyjnius>=1.6.0        # Java bridge (Bluetooth) - Android only

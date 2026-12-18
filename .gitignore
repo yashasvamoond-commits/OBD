@@ -1,0 +1,26 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# test/build tooling
+.pytest_cache/
+.ruff_cache/
+node_modules/
+
+# android build (see android/.gitignore for the staged shared package)
+android/.buildozer/
+android/bin/
+android/obd_shared/
+
+# runtime logs produced on desktop
+logs/
+
+# staged VW tune profiles + audit trail (per-installation data)
+vw_tunes/
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
