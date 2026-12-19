@@ -33,6 +33,10 @@ android.minapi = 21
 # Pin a published build-tools release; Buildozer's prerelease default may
 # not exist in Google's SDK repository at build time.
 android.build_tools_version = 35.0.0
+# Use the SDK image provisioned by GitHub Actions (SDK components are pinned
+# in the workflow); bypass Buildozer's broken prerelease auto-selection.
+android.sdk_path = /usr/local/lib/android/sdk
+android.skip_update = 1
 
 # Manifest permissions: Bluetooth + location (Android needs location for
 # Bluetooth discovery on every version; runtime requests happen in

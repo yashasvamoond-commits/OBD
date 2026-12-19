@@ -72,6 +72,12 @@ jobs:
       - name: Install buildozer
         run: pip install buildozer cython
 
+      - name: Install pinned Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-33" "build-tools;35.0.0"
+
       - name: Stage shared code into android/
         run: python3 tools/sync_shared.py
 
