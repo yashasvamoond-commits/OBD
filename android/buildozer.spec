@@ -52,9 +52,8 @@ android.orientation = portrait
 # old p4a versions), add:
 #   android.p4a_whitelist = lib-dynload/termios.so
 requirements = python3,kivy,pyjnius,pyserial,pint,obd
-# Pin python-for-android before its Python 3.14 bootstrap change; the current
-# upstream bootstrap is incompatible with pip on the GitHub runner.
-p4a.commit = 3762c88c56e3443efb8eba2a02a2604b680240fd
+# Use the stable p4a release validated with Python 3.11 and Android API 33.
+p4a.branch = v2024.01.21
 
 # (bool) Explicitly set to 0 for release builds
 android.debuggable = 0
