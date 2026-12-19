@@ -8,6 +8,9 @@ title = OBD2 Scanner Polo
 package.name = polotdi
 package.domain = com.obdscanner
 
+# Required by Buildozer when producing an Android package.
+version = 1.0.0
+
 # (str) Source directory: must contain main.py.
 # The shared parsing package (obd_shared/) is copied here by
 # ../tools/sync_shared.py - build.sh runs that automatically.
