@@ -30,6 +30,9 @@ android.archs = arm64-v8a, armeabi-v7a
 # enforced on Android 12+ devices (declared below for the manifest).
 android.api = 33
 android.minapi = 21
+# Pin a published build-tools release; Buildozer's prerelease default may
+# not exist in Google's SDK repository at build time.
+android.build_tools_version = 35.0.0
 
 # Manifest permissions: Bluetooth + location (Android needs location for
 # Bluetooth discovery on every version; runtime requests happen in
