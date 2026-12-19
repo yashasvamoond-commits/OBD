@@ -97,11 +97,10 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             # Expose the final build lines through the GitHub Checks API too;
             # this is useful when Actions log archives cannot be fetched.
-            (grep -Ei 'error|exception|traceback|failed|not found|could not|no such|invalid|unsupported' "$LOG_FILE" || tail -n 30 "$LOG_FILE") | tail -n 30 | while IFS= read -r line; do
-              line=${line//'%'/'%25'}
-              line=${line//$'\r'/'%0D'}
-              echo "::error::$line"
-            done
+            # Encode a bounded raw tail so no build error is lost to log
+            # formatting; extract it from the Checks annotations if needed.
+            chunk=$(tail -c 6000 "$LOG_FILE" | base64 -w0)
+            echo "::error::BUILDLOG_B64=$chunk"
           fi
 
       - name: Upload APK artifact
