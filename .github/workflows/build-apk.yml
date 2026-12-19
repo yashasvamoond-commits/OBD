@@ -91,7 +91,7 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             # Expose the final build lines through the GitHub Checks API too;
             # this is useful when Actions log archives cannot be fetched.
-            tail -n 30 "$LOG_FILE" | while IFS= read -r line; do
+            (grep -Ei 'error|exception|traceback|failed|not found|could not|no such|invalid|unsupported' "$LOG_FILE" || tail -n 30 "$LOG_FILE") | tail -n 30 | while IFS= read -r line; do
               line=${line//'%'/'%25'}
               line=${line//$'\r'/'%0D'}
               echo "::error::$line"
