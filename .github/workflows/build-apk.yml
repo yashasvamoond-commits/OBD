@@ -77,7 +77,19 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: buildozer -v android debug
+        run: set -o pipefail && buildozer -v android debug 2>&1 | tee "$RUNNER_TEMP/buildozer.log"
+
+      - name: Include build failure details in run summary
+        if: always()
+        env:
+          LOG_FILE: ${{ runner.temp }}/buildozer.log
+        run: |
+          if [[ -f "$LOG_FILE" ]]; then
+            echo '### Buildozer output (tail)' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 100 "$LOG_FILE" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
