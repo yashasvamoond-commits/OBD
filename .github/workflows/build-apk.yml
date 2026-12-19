@@ -99,14 +99,6 @@ jobs:
             echo '```text' >> "$GITHUB_STEP_SUMMARY"
             tail -n 100 "$LOG_FILE" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            # Expose the final build lines through the GitHub Checks API too;
-            # this is useful when Actions log archives cannot be fetched.
-            # Encode a bounded raw tail so no build error is lost to log
-            # formatting; extract it from the Checks annotations if needed.
-            encoded=$(tail -c 30000 "$LOG_FILE" | base64 -w0)
-            for ((i=0; i<${#encoded}; i+=2500)); do
-              echo "::error::BUILDLOG_B64_${i}=${encoded:i:2500}"
-            done
           fi
 
       - name: Upload APK artifact
