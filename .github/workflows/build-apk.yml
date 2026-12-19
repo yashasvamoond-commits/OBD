@@ -56,7 +56,7 @@ jobs:
             git zip unzip ccache \
             autoconf automake libtool libtool-bin pkg-config \
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 \
-            cmake libffi-dev libssl-dev build-essential \
+            cmake libffi-dev libltdl-dev libssl-dev build-essential \
             libgl1-mesa-dev libgles2-mesa-dev
 
       - name: Cache buildozer / p4a state
