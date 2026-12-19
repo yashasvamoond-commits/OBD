@@ -69,13 +69,9 @@ or on desktop with Kivy: `python3 android/main.py --demo`
 
 ### 2. Android APK
 
-**Option A — GitHub Actions (recommended for the final APK):**
-`.github/workflows/build-apk.yml` runs buildozer on `ubuntu-latest`
-(Python 3.11, JDK 17, SDK/NDK cached between runs). Push any change under
-`android/` or `shared/`, or open **Actions → Build Android APK → Run
-workflow**, then download the **`obd2-scanner-polo-debug-apk`** artifact.
-(This is the practical path when your own machine cannot reach
-`dl.google.com` for the SDK/NDK.)
+**One-click APK download/install:** [Download the latest Android APK](https://github.com/yashasvamoond-commits/OBD/releases/download/latest-apk/obd2-scanner-polo-debug.apk) on your phone, open the downloaded file, and approve Android's install prompt. If Android asks, allow your browser or file manager to install unknown apps. This permanent link is populated after the first successful manual build.
+
+**Build or refresh the APK:** `.github/workflows/build-apk.yml` runs buildozer on GitHub Actions (Python 3.11, JDK 17, SDK/NDK cached between runs). Open **Actions → Build Android APK → Run workflow** to build and publish/replace the APK at the download link above. Pushes and pull requests still produce the **`obd2-scanner-polo-debug-apk`** workflow artifact for testing. (This is the practical path when your machine cannot reach `dl.google.com` for the SDK/NDK.)
 
 **Option B — local build:**
 

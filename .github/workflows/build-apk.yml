@@ -6,7 +6,11 @@ name: Build Android APK
 # workflow exists because a real APK needs the Android SDK/NDK from
 # dl.google.com, which most sandboxes cannot reach - CI has no such
 # restriction. Trigger it manually (Actions -> Build Android APK ->
-# Run workflow) or push changes under android/ or shared/.
+# Run workflow). A manual run also publishes the APK as the stable
+# `latest-apk` GitHub Release asset, giving users a direct download URL.
+
+permissions:
+  contents: write
 
 on:
   workflow_dispatch:
@@ -81,3 +85,20 @@ jobs:
           name: obd2-scanner-polo-debug-apk
           path: android/bin/*.apk
           if-no-files-found: error
+
+      # A manual run is the user-facing APK release action. Keep a stable
+      # latest-apk tag so the README download URL never needs updating.
+      - name: Publish installable APK
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$(find android/bin -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk"
+          cp "$apk" obd2-scanner-polo-debug.apk
+          gh release view latest-apk --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create latest-apk --repo "$GITHUB_REPOSITORY" \
+              --title "Latest OBD2 Scanner APK" \
+              --notes "Install the attached APK on an Android device. If prompted, allow installation from your browser or file manager. Built from commit $GITHUB_SHA."
+          gh release upload latest-apk obd2-scanner-polo-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
